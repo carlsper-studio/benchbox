@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmdirSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
 
@@ -81,9 +81,10 @@ async function compare(argv) {
 
   async function measure(cwd) {
     checkInterrupted();
+    const env = { ...checkoutEnv, PWD: cwd };
     const start = performance.now();
     activeChild = spawn(command, args, {
-      cwd, env: checkoutEnv, stdio: ['ignore', 'ignore', 'inherit'], shell: false, detached: detachChild
+      cwd, env, stdio: ['ignore', 'ignore', 'inherit'], shell: false, detached: detachChild
     });
     try {
       const [status, signal] = await once(activeChild, 'exit');
@@ -125,6 +126,11 @@ async function compare(argv) {
   } finally {
     for (const path of paths) {
       try {
+        // Before registration Git may leave just the empty directory we reserved.
+        if (!existsSync(join(path, '.git'))) {
+          if (existsSync(path)) rmdirSync(path);
+          continue;
+        }
         // Git's removal check skips ignored files. Include all untracked output.
         const files = await git(['ls-files', '--others', '--directory', '--no-empty-directory'], path);
         if (!files) {

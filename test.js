@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,10 +41,10 @@ test('alternates the two checkouts even when Git points to the caller', t => {
   const staged = readFileSync(index);
   const original = git('worktree', 'list');
   const result = run(`
-    const file = require('node:fs').readFileSync('example', 'utf8');
+    const file = require('node:fs').readFileSync(require('node:path').join(process.env.PWD, 'example'), 'utf8');
     const head = require('node:child_process').execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
     console.error(file, head.trim());
-  `, { GIT_DIR: join(cwd, '.git'), GIT_WORK_TREE: cwd, GIT_INDEX_FILE: index });
+  `, { PWD: cwd, GIT_DIR: join(cwd, '.git'), GIT_WORK_TREE: cwd, GIT_INDEX_FILE: index });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(readFileSync(index), staged);
   const { base, candidate, deltaPercent } = JSON.parse(result.stdout);
@@ -61,6 +61,15 @@ test('alternates the two checkouts even when Git points to the caller', t => {
   }
   assert.equal(deltaPercent, (candidate.medianMs / base.medianMs - 1) * 100);
   assert.equal(git('worktree', 'list'), original);
+});
+
+test('removes the empty directory when Git cannot register a worktree', t => {
+  const { cwd, run } = repository(t);
+  writeFileSync(join(cwd, '.git', 'worktrees'), 'block registration');
+  const result = run('process.exit(0)');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /worktree add/);
+  assert.deepEqual(readdirSync(join(cwd, '.worktrees')), []);
 });
 
 test('a failed command stops the comparison and removes clean checkouts', t => {
