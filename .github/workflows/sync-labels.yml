@@ -43,8 +43,8 @@ jobs:
               { name: "good first issue", color: "7057ff", description: "Good entry point for first-time contributors." },
 
               // Approval
-              { name: "vouched", color: "15803d", description: "Carl approved CI for this PR revision." },
-              { name: "unvouched", color: "b45309", description: "Waiting for Carl to approve CI for this revision." },
+              { name: "vouched", color: "15803d", description: "This contributor is trusted to run CI automatically." },
+              { name: "unvouched", color: "b45309", description: "This contributor is waiting for CI access." },
 
               // PR size
               { name: "size:XS", color: "0e8a16", description: "Pull request changing 0 to 9 lines." },

@@ -24,4 +24,4 @@ Keep the README examples aligned with the public interface. If the package conte
 
 ## Review
 
-Leave CI approval to Carl. Do not apply `vouched` or submit a review on his behalf. Keep privileged label jobs metadata-only. Test code belongs in the read-only pull request workflow.
+Treat .github/vouched.json on main as the contributor list. Only change membership at Carl's explicit request. Labels reflect trust and cannot grant it. Keep privileged jobs separate from test code.

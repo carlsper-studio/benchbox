@@ -1,45 +1,109 @@
 name: CI
-
 on:
   pull_request:
-    types: [labeled]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Pull request number
+        required: true
+      sha:
+        description: Exact pull request commit
+        required: true
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 jobs:
-  test:
-    # A different label must never replace a failed test with a skipped check.
-    name: Tests (${{ github.event.label.name }})
-    if: github.event.label.name == 'vouched' && github.event.sender.id == 181625246
+  # The maintainer's own branches get native PR checks. Forks use a dispatch
+  # from main so the PR cannot supply a different test workflow.
+  authorize:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.user.id == 181625246 &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
     steps:
-      - name: Confirm the approved revision before running code
+      - id: verify
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { owner, repo } = context.repo;
-            const event = context.payload.pull_request;
-            const params = { owner, repo, pull_number: event.number };
-            const { data: pr } = await github.rest.pulls.get(params);
-            if (pr.head.sha !== event.head.sha || !pr.labels.some(l => l.name === 'vouched')) {
-              return core.setFailed('Approval no longer applies to this revision.');
+            const event = context.payload;
+            const number = Number(event.inputs?.number ?? event.pull_request.number);
+            const sha = event.inputs?.sha ?? event.pull_request.head.sha;
+            const { data: pr } = await github.rest.pulls.get({owner, repo, pull_number: number});
+            if (pr.state !== 'open' || pr.head.sha !== sha || pr.base.ref !== 'main') {
+              return core.setFailed('The PR revision or target changed.');
             }
             if (pr.user.id !== 181625246) {
-              const reviews = await github.paginate(github.rest.pulls.listReviews, params);
-              const review = reviews.filter(r => r.user?.id === 181625246 &&
-                ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)).at(-1);
-              if (review?.state !== 'APPROVED' || review.commit_id !== pr.head.sha) {
-                core.setFailed('Approve the revision before applying vouched.');
+              const { data } = await github.rest.repos.getContent({
+                owner, repo, ref: 'main', path: '.github/vouched.json'
+              });
+              const users = JSON.parse(Buffer.from(data.content, 'base64').toString());
+              if (!users.some(user => user.id === pr.user.id)) {
+                return core.setFailed('The author is no longer vouched.');
               }
             }
+            core.setOutput('sha', pr.head.sha);
+
+  test:
+    needs: authorize
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.id == 181625246 && github.event.pull_request.head.repo.full_name == github.repository && 'Tests (vouched)' || 'Test selected revision' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.authorize.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Validate the proposed contributor list
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const users = JSON.parse(readFileSync('.github/vouched.json', 'utf8'));
+          assert.ok(Array.isArray(users) && users.some(user => user.id === 181625246));
+          assert.ok(users.every(user => Number.isSafeInteger(user.id) && user.id > 0 && typeof user.login === 'string' && user.login.length));
+          assert.equal(new Set(users.map(user => user.id)).size, users.length);
+          JS
       - run: npm test
+
+  report:
+    needs: [authorize, test]
+    if: always() && github.event_name == 'workflow_dispatch' && needs.authorize.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RESULT: ${{ needs.test.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { number, sha } = context.payload.inputs;
+            const { data: pr } = await github.rest.pulls.get({owner, repo, pull_number: Number(number)});
+            if (pr.head.sha !== sha || pr.state !== 'open') return;
+            const { data } = await github.rest.repos.getContent({
+              owner, repo, ref: 'main', path: '.github/vouched.json'
+            });
+            const users = JSON.parse(Buffer.from(data.content, 'base64').toString());
+            if (!users.some(user => user.id === pr.user.id)) return;
+            await github.rest.repos.createCommitStatus({
+              owner, repo, sha, context: 'Tests (vouched)',
+              state: process.env.RESULT === 'success' ? 'success' : 'failure',
+              target_url: context.serverUrl + '/' + owner + '/' + repo + '/actions/runs/' + context.runId
+            });

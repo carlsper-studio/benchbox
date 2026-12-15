@@ -25,6 +25,23 @@ Keep command arguments separate and avoid invoking a shell. Only clean up worktr
 
 ## Review and CI
 
-A new PR or push starts as `unvouched`. GitHub can still calculate the size label without running your code. For a contributor PR, @carlsp3r reviews and approves the current commit before applying `vouched`. On his own PRs, the label is his approval. Only @carlsp3r can start the test job by adding this label. GitHub may also ask a maintainer to allow workflows on a fork.
+The [contributor list](./.github/vouched.json) on `main` determines who can run CI. The `vouched` and `unvouched` labels show the author's status. Changing a label or editing the list inside a PR cannot grant access.
 
-After a change, wait for the new review. To revoke approval, remove `vouched` or add `unvouched`. This blocks merging and does not cancel a job already in progress.
+The maintainer's own branches run tests directly. For other authors, GitHub reads the list from `main` and requests a test run for the specific commit. Every push from a vouched contributor gets a new run. Unvouched authors can still run `npm test` locally. GitHub may show a separate approval prompt for workflows proposed by forks.
+
+### Manage contributors
+
+Only add people whose code you trust to run on a GitHub runner.
+
+1. Look up the account with GitHub CLI. Replace `USERNAME` with the GitHub login.
+
+   ```sh
+   gh api users/USERNAME --jq '{login, id}'
+   ```
+
+2. Add the returned object to [the JSON array](./.github/vouched.json) in a pull request. Keep the maintainer entry. Numeric IDs determine access, so renaming an account does not transfer trust.
+3. Merge the list change. GitHub rechecks open PRs automatically. To retry, run **Contributor trust** from the Actions tab on `main`.
+
+Remove an entry the same way to stop future runs. Removal does not cancel an active job.
+
+Vouching only allows testing. @carlsp3r still reviews contributor changes before merge.
