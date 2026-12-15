@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="290" viewBox="0 0 1160 290" role="img" aria-labelledby="title description">
+  <title id="title">Benchbox</title>
+  <desc id="description">Measure the same command on two commits.</desc>
+  <rect width="1160" height="290" rx="24" fill="#211b1a"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="64" y="71" font-size="17" font-weight="bold" letter-spacing="3" fill="#ff996b">CARLSPER STUDIO</text>
+    <text x="60" y="163" font-size="76" font-weight="bold" letter-spacing="-3" fill="#f7f8ff">Benchbox</text>
+    <text x="64" y="222" font-size="26" fill="#f7f8ff">Measure the same command on two commits.</text>
+  </g>
+  <g transform="translate(788 68)" fill="none" stroke-linecap="round">
+ <path d="M0 0v156M72 0v156M144 0v156M216 0v156M288 0v156" stroke="#ff996b" stroke-dasharray="3 7" opacity=".55"/>
+ <path d="M0 28H275M0 79H193M0 130H120" stroke="#ff996b" stroke-width="24" opacity=".2"/>
+ <path d="M0 28H275M0 79H193M0 130H120" stroke="#ff996b" stroke-width="6"/>
+ <path d="M275 16v24M193 67v24M120 118v24" stroke="#f7f8ff" stroke-width="6"/></g>
+</svg>

@@ -1,0 +1,56 @@
+name: PR approval
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+# Only inspect GitHub metadata. Never check out a PR or execute its contents here.
+permissions:
+  pull-requests: write
+  statuses: write
+
+jobs:
+  approval:
+    if: >-
+      github.event.label == null ||
+      github.event.label.name == 'vouched' ||
+      github.event.label.name == 'unvouched'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { action, sender, label, pull_request: event } = context.payload;
+            const number = event.number;
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.head.sha !== event.head.sha || pr.state !== 'open') return;
+
+            const carl = 181625246;
+            const labels = pr.labels.map(item => item.name);
+            let approved = action === 'labeled' && label?.name === 'vouched' &&
+              sender.id === carl && labels.includes('vouched');
+            let description = 'Waiting for @carlsp3r to apply vouched to this revision';
+            if (approved && pr.user.id !== carl) {
+              const reviews = await github.paginate(github.rest.pulls.listReviews, {
+                owner, repo, pull_number: number, per_page: 100
+              });
+              const review = reviews.filter(r => r.user?.id === carl &&
+                ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)).at(-1);
+              approved = review?.state === 'APPROVED' && review.commit_id === pr.head.sha;
+              if (!approved) description = 'Approve the current revision first, then apply vouched again';
+            }
+
+            const desired = approved ? 'vouched' : 'unvouched';
+            const other = approved ? 'unvouched' : 'vouched';
+            await github.rest.repos.createCommitStatus({
+              owner, repo, sha: pr.head.sha, context: 'Maintainer approval',
+              state: approved ? 'success' : 'pending',
+              description: approved ? 'Approved by @carlsp3r for this revision' : description
+            });
+            if (labels.includes(other)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: other });
+            }
+            if (!labels.includes(desired)) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number: number, labels: [desired] });
+            }
