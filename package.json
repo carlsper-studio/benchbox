@@ -1,0 +1,23 @@
+{
+  "name": "benchbox",
+  "version": "0.1.0",
+  "description": "Compare command runtimes across Git revisions in separate worktrees.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carlsper-studio/benchbox.git"
+  },
+  "type": "module",
+  "bin": {
+    "benchbox": "./cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "cli.js"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
