@@ -69,7 +69,7 @@ test('removes the empty directory when Git cannot register a worktree', t => {
   const result = run('process.exit(0)');
   assert.equal(result.status, 1);
   assert.match(result.stderr, /worktree add/);
-  assert.deepEqual(readdirSync(join(cwd, '.worktrees')), []);
+  assert.deepEqual(readdirSync(join(cwd, '.worktrees')), ['.gitignore']);
 });
 
 test('a failed command stops the comparison and removes clean checkouts', t => {
@@ -93,6 +93,8 @@ test('keeps ignored output even when the command succeeds', t => {
   assert.ok(path, result.stderr);
   assert.equal(readFileSync(join(path, 'output.cache'), 'utf8'), 'keep');
   assert.equal(git('worktree', 'list').split('\n').length, 2);
+  git('add', '-A');
+  assert.equal(git('status', '--porcelain'), '');
 });
 
 test('interrupting a running command cleans up without printing results', { skip: process.platform === 'win32' }, t => {

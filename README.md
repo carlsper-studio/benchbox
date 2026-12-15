@@ -19,7 +19,7 @@ Use it when you want to check a performance claim without switching branches in 
 
 ## What you get
 
-- **Separate checkouts.** Benchbox creates a detached worktree for each revision under `.worktrees/` at the root of your current checkout.
+- **Separate checkouts.** Benchbox creates a detached worktree for each revision under `.worktrees/` at the root of your current checkout. When Benchbox creates this directory, it adds a local ignore file so Git skips the temporary checkouts. If the directory already exists, add `/.worktrees/benchbox-*/` to your ignore rules if needed.
 - **Alternating runs.** Each revision goes first on alternate rounds to reduce the effect of run order.
 - **Raw measurements.** JSON includes commit IDs, every sample in milliseconds, both medians and the percentage change.
 - **Cleanup on exit.** Benchbox removes clean worktrees after a run, a command failure or Ctrl+C. If a command leaves changes or files behind, including ignored files, Benchbox keeps the checkout and prints its path.

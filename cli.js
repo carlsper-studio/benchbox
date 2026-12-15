@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmdirSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join, resolve as resolvePath } from 'node:path';
 
@@ -20,7 +20,7 @@ function git(args, cwd) {
       cwd, env: cwd ? checkoutEnv : gitEnv, encoding: 'utf8',
     }, (error, stdout) => {
       if (error) reject(error);
-      else resolve(stdout.replace(/\n$/, ''));
+      else resolve(stdout.replace(/\r?\n$/, ''));
     });
     child.stdin?.end();
   });
@@ -101,8 +101,12 @@ async function compare(argv) {
   for (const signal of stopSignals) process.on(signal, onSignal);
   try {
     const [root, ...targets] = await Promise.all([checkoutRoot(), targetFor(base), targetFor(candidate)]);
+    checkInterrupted();
     const directory = join(root, '.worktrees');
-    mkdirSync(directory, { recursive: true });
+    if (mkdirSync(directory, { recursive: true })) {
+      // Keep retained checkouts out of git add -A. Leave existing directories alone.
+      writeFileSync(join(directory, '.gitignore'), '/.gitignore\n/benchbox-*/\n', { flag: 'wx' });
+    }
     for (const target of targets) {
       checkInterrupted();
       // A failing post-checkout hook can leave a registered worktree behind.
