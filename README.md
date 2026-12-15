@@ -19,10 +19,10 @@ Use it when you want to check a performance claim without switching branches in 
 
 ## What you get
 
-- **Separate checkouts.** Benchbox creates a detached worktree for each revision under `.worktrees/`.
+- **Separate checkouts.** Benchbox creates a detached worktree for each revision under `.worktrees/` at the root of your current checkout. When Benchbox creates this directory, it adds a local ignore file so Git skips the temporary checkouts. If the directory already exists, add `/.worktrees/benchbox-*/` to your ignore rules if needed.
 - **Alternating runs.** Each revision goes first on alternate rounds to reduce the effect of run order.
 - **Raw measurements.** JSON includes commit IDs, every sample in milliseconds, both medians and the percentage change.
-- **Cleanup on exit.** After a normal run or a command failure, Benchbox asks Git to remove its temporary worktrees. It prints the path if Git refuses.
+- **Cleanup on exit.** Benchbox removes clean worktrees after a run, a command failure or Ctrl+C. If a command leaves changes or files behind, including ignored files, Benchbox keeps the checkout and prints its path.
 
 ## Try it
 
@@ -41,7 +41,11 @@ The first revision is the baseline. A positive change means the second revision 
 
 Each revision gets five runs by default. Choose 1 to 1,000 with `--runs`. Each checkout starts with committed files and persists between rounds. Benchbox skips dependency installation, so use a self-contained benchmark and account for any caches it creates.
 
-Benchbox suppresses command stdout and forwards stderr. A failing command stops the comparison. After an interruption, use `git worktree list` to find any remaining checkouts.
+Even a successful build can leave both checkouts on disk. Git would normally delete ignored files during worktree removal, so Benchbox keeps any checkout that contains them. For repeated runs, have your command write disposable caches outside the checkout.
+
+Benchbox suppresses command stdout and forwards stderr. A failing command stops the comparison. Setup and cleanup time are excluded from the samples.
+
+Press Ctrl+C once to interrupt the command and wait for cleanup. A second interrupt forces the active command to stop. After a forced shutdown, use `git worktree list` to find any remaining checkouts. Save any output you need, clean up the files you created, then run `git worktree remove <path>` for each retained checkout.
 
 ## Contributing
 

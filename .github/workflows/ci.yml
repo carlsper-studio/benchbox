@@ -77,7 +77,16 @@ jobs:
           assert.ok(users.every(user => Number.isSafeInteger(user.id) && user.id > 0 && typeof user.login === 'string' && user.login.length));
           assert.equal(new Set(users.map(user => user.id)).size, users.length);
           JS
-      - run: npm test
+      - name: Test the packaged CLI
+        run: |
+          dest=$(mktemp -d "$RUNNER_TEMP/benchbox.XXXXXXXX")
+          archive=$(npm pack --silent --ignore-scripts --pack-destination "$dest")
+          tar -xzf "$dest/$archive" -C "$dest"
+          bin=$(cd "$dest/package" && node -p "require('./package.json').bin.benchbox")
+          cli="$dest/package/$bin"
+          test "$cli" -ef "$dest/package/cli.js"
+          "$cli" --help
+          BENCHBOX_TEST_CLI="$cli" npm test
 
   report:
     needs: [authorize, test]
