@@ -31,8 +31,17 @@ The maintainer's own branches run tests directly. For other authors, GitHub read
 
 ### Manage contributors
 
-Only add people whose code you trust to run on a GitHub runner. In each repository, look up their numeric ID with `gh api users/USERNAME --jq '{login, id}'`, replacing `USERNAME` with their GitHub login. Add that object to the JSON array in `.github/vouched.json` through a pull request. Keep the maintainer entry. IDs determine access, so renaming an account does not transfer trust.
+Only add people whose code you trust to run on a GitHub runner.
 
-Merge the list change to recheck open PRs. Remove an entry the same way to stop future runs. Removal does not cancel an active job. To retry classification, run **Contributor trust** from the Actions tab on `main`.
+1. Look up the account with GitHub CLI. Replace `USERNAME` with the GitHub login.
+
+   ```sh
+   gh api users/USERNAME --jq '{login, id}'
+   ```
+
+2. Add the returned object to [the JSON array](./.github/vouched.json) in a pull request. Keep the maintainer entry. Numeric IDs determine access, so renaming an account does not transfer trust.
+3. Merge the list change. GitHub rechecks open PRs automatically. To retry, run **Contributor trust** from the Actions tab on `main`.
+
+Remove an entry the same way to stop future runs. Removal does not cancel an active job.
 
 Vouching only allows testing. @carlsp3r still reviews contributor changes before merge.
