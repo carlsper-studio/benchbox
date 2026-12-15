@@ -1,35 +1,52 @@
-# Benchbox
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/banner-dark.svg" />
+    <img src="./.github/readme/banner-light.svg" width="100%" alt="Benchbox. Measure the same command on two commits." />
+  </picture>
+</p>
 
-Run the same command against two Git revisions and compare median wall-clock time.
-Benchbox includes process startup in each measurement. It needs Node.js 20+ and Git.
+<h1 align="center">Benchbox</h1>
+<p align="center">Compare command runtimes across Git revisions.</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/benchbox">npm</a> ·
+  <a href="https://github.com/carlsper-studio/benchbox/discussions">Discussions</a> ·
+  <a href="./SECURITY.md">Security</a>
+</p>
+
+Benchbox runs one command against two committed versions of a Git repository. It measures elapsed time, including process startup, and reports the median for each version.
+
+Use it when you want to check a performance claim without switching branches in your working directory. You need Node.js 20+ and Git.
+
+## What you get
+
+- **Separate checkouts.** Benchbox creates a detached worktree for each revision under `.worktrees/`.
+- **Alternating runs.** Each revision goes first on alternate rounds to reduce the effect of run order.
+- **Raw measurements.** JSON includes commit IDs, every sample in milliseconds, both medians and the percentage change.
+- **Cleanup on exit.** After a normal run or a command failure, Benchbox asks Git to remove its temporary worktrees. It prints the path if Git refuses.
+
+## Try it
+
+In a trusted repository with at least two commits, compare how long Git takes to list the tracked files. Run directly with npm.
 
 ```sh
-npx benchbox compare main HEAD --runs 7 -- node benchmark.js
-npx benchbox compare HEAD~1 HEAD --json -- node benchmark.js > timings.json
+npx benchbox compare HEAD~1 HEAD -- git ls-files
+npx benchbox compare HEAD~1 HEAD --runs 7 --json -- git ls-files
 ```
 
-Run it inside a regular Git repository. The command and its arguments follow the
-double dash. Benchbox runs the executable directly, so shell operators such as
-pipes need an explicit shell. Use only trusted commands and revisions.
+Replace `git ls-files` with your own benchmark command. Benchbox runs the executable after `--` directly. Pipes and redirection inside the benchmark require an explicit shell. Only run code and revisions you trust. Git worktrees share your machine and its permissions.
 
-## Reading the result
+## Read the result
 
-Benchbox creates two detached worktrees under the repository's `.worktrees/`
-directory and alternates execution order. Each revision gets five runs by default.
-A positive percentage means the candidate took longer. JSON includes both commit
-IDs, every sample in milliseconds, the medians and the percentage change.
+The first revision is the baseline. A positive change means the second revision took longer. For a short command, startup noise can dominate the result. Inspect the individual samples before drawing conclusions.
 
-The worktrees contain committed files. Benchbox skips dependency installation,
-so start with a self-contained benchmark. Each worktree persists across rounds.
-Use a repeatable command and account for any caches it creates. Command output
-on stdout is suppressed. Errors go to stderr and a failing command stops the run.
+Each revision gets five runs by default. Choose 1 to 1,000 with `--runs`. Each checkout starts with committed files and persists between rounds. Benchbox skips dependency installation, so use a self-contained benchmark and account for any caches it creates.
 
-Benchbox asks Git to remove its temporary worktrees on completion. If Git
-refuses, Benchbox prints the path for inspection. Use `git worktree list`
-to find checkouts left by an interrupted process.
+Benchbox suppresses command stdout and forwards stderr. A failing command stops the comparison. After an interruption, use `git worktree list` to find any remaining checkouts.
 
-## Development
+## Contributing
 
-Run `npm test` to exercise both successful and failing commands in a temporary Git repository.
+Run `npm test` from a source checkout. The [contributing guide](./CONTRIBUTING.md) explains how to reproduce a problem and submit a change.
 
-MIT licensed.
+## License
+
+[MIT](./LICENSE)

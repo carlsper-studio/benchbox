@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible problem in Benchbox.
+title: "[Bug] "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Use a trusted example repository. Remove private paths and credentials from command arguments and output.
+        Report security problems [privately](https://github.com/carlsper-studio/benchbox/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and version
+      description: Include your OS, Node.js and Git versions, and the Benchbox version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a small public example. Include both revisions, the exact command and the number of runs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include relevant output after removing private details.
+    validations:
+      required: true
