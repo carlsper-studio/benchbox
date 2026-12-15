@@ -82,12 +82,11 @@ jobs:
           dest=$(mktemp -d "$RUNNER_TEMP/benchbox.XXXXXXXX")
           archive=$(npm pack --silent --ignore-scripts --pack-destination "$dest")
           tar -xzf "$dest/$archive" -C "$dest"
-          cp test.js "$dest/package/"
-          cd "$dest/package"
-          bin=$(node -p "require('./package.json').bin.benchbox")
-          test "$bin" -ef cli.js
-          "./$bin" --help
-          node --test test.js
+          bin=$(cd "$dest/package" && node -p "require('./package.json').bin.benchbox")
+          cli="$dest/package/$bin"
+          test "$cli" -ef "$dest/package/cli.js"
+          "$cli" --help
+          BENCHBOX_TEST_CLI="$cli" npm test
 
   report:
     needs: [authorize, test]

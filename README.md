@@ -41,6 +41,8 @@ The first revision is the baseline. A positive change means the second revision 
 
 Each revision gets five runs by default. Choose 1 to 1,000 with `--runs`. Each checkout starts with committed files and persists between rounds. Benchbox skips dependency installation, so use a self-contained benchmark and account for any caches it creates.
 
+Even a successful build can leave both checkouts on disk. Git would normally delete ignored files during worktree removal, so Benchbox keeps any checkout that contains them. For repeated runs, have your command write disposable caches outside the checkout.
+
 Benchbox suppresses command stdout and forwards stderr. A failing command stops the comparison. Setup and cleanup time are excluded from the samples.
 
 Press Ctrl+C once to interrupt the command and wait for cleanup. A second interrupt forces the active command to stop. After a forced shutdown, use `git worktree list` to find any remaining checkouts. Save any output you need, clean up the files you created, then run `git worktree remove <path>` for each retained checkout.

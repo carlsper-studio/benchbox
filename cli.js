@@ -10,7 +10,7 @@ const gitEnv = { ...process.env, GIT_INDEX_FILE: undefined, GIT_PREFIX: undefine
 const checkoutEnv = { ...gitEnv, GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_COMMON_DIR: undefined };
 
 const usage = 'Usage: benchbox compare <base> <candidate> [--runs N] [--json] -- <command> [args...]';
-const stopSignals = ['SIGINT', 'SIGTERM'];
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const detachChild = process.platform !== 'win32';
 
 // Run a Git command asynchronously with closed stdin so signal handlers stay responsive.

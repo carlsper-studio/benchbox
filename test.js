@@ -6,7 +6,7 @@ import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const cli = fileURLToPath(new URL('cli.js', import.meta.url));
+const cli = process.env.BENCHBOX_TEST_CLI ?? fileURLToPath(new URL('cli.js', import.meta.url));
 
 // A developer's hooks, signing setup or exported repository must not affect fixtures.
 const env = { ...process.env };
@@ -82,10 +82,13 @@ test('a failed command stops the comparison and removes clean checkouts', t => {
   assert.equal(git('worktree', 'list'), original);
 });
 
-test('keeps ignored output and reports its checkout on failure', t => {
+test('keeps ignored output even when the command succeeds', t => {
   const { git, run } = repository(t);
-  const result = run("require('node:fs').writeFileSync('output.cache', 'keep'); process.exit(3)");
-  assert.equal(result.status, 1);
+  const result = run(`
+    const fs = require('node:fs');
+    if (fs.readFileSync('example', 'utf8') === 'one') fs.writeFileSync('output.cache', 'keep');
+  `);
+  assert.equal(result.status, 0, result.stderr);
   const path = result.stderr.match(/Kept worktree for inspection: (.+)/)?.[1];
   assert.ok(path, result.stderr);
   assert.equal(readFileSync(join(path, 'output.cache'), 'utf8'), 'keep');
