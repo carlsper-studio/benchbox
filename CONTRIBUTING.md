@@ -15,7 +15,9 @@ npm test
 npm pack --dry-run
 ```
 
-`cli.js` resolves commits, creates detached worktrees and measures the command in alternating order. Run the same command against two different commits. Check the sample counts and verify that a failing command also triggers cleanup.
+`npm test` runs `test.js` against the CLI in your checkout. It compares two commits and checks that Benchbox cleans up after a command fails.
+
+`npm pack --dry-run` lists the files npm would ship. CI unpacks a real tarball, checks that the `benchbox` command points to `cli.js` and runs `test.js` against the unpacked CLI. If you add a runtime file, update the `files` list in `package.json`.
 
 ## Open a pull request
 
